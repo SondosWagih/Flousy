@@ -1,6 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>فلوسي وهدفي</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0c4a43"><meta name="apple-mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef3f1;--card:#fff;--ink:#14322e;--mute:#5d736e;--line:#d5e0dd;--acc:#0e6f63;--gold:#d9992b;--red:#b3382c;--green:#23784a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -26,10 +27,17 @@ nav button{border:0;background:none;color:var(--mute);padding:4px 6px;font-size:
 nav .plus{background:var(--acc);color:#fff;width:50px;height:50px;border-radius:50%;font-size:28px;line-height:1}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;width:min(94vw,420px)}dialog::backdrop{background:#0008}
 #toast{position:fixed;bottom:90px;inset-inline:20px;text-align:center;pointer-events:none}#toast span{background:var(--ink);color:var(--bg);padding:6px 16px;border-radius:20px}
+#top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;justify-content:space-between;align-items:center;max-width:560px;margin:auto;padding:10px 16px}
+#top[hidden]{display:none}#top button{width:42px;height:42px;padding:0;font-size:20px}body{overscroll-behavior-y:contain}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-<script src="config.js"></script></head><body><main id="app">بنحمّل بياناتك…</main><div id="toast" role="status"></div>
+<script>
+window.APP_CONFIG = {
+  url: 'https://wxpntmdqfmeaofcolzsv.supabase.co',
+  key: 'sb_publishable_vf43GIA6emYTBMnbDSTS7A_1fjVgmu0' // مفتاح عام، آمن مع حماية RLS
+};
+</script></head><body><header id="top" hidden><button data-act="back" id="back" aria-label="رجوع">→</button><b>فلوسي وهدفي</b><button data-act="reload" aria-label="تحديث">⟳</button></header><main id="app">بنحمّل بياناتك…</main><div id="toast" role="status"></div>
 <nav hidden></nav><dialog id="dlg"></dialog>
 <script id="engine">
 const mi=s=>+s.slice(0,4)*12+ +s.slice(5,7)-1;
@@ -120,7 +128,7 @@ goals(){return '<h1>الأهداف</h1>'+R.goals.map((g,i)=>goalCard(g,i,1)).joi
  return `<div class="card"><b>${esc(i.name)}</b>${row('القسط',n(i.amt))}${row('أول وآخر قسط',f+' / '+ym(mi(f)+ +i.n-1)+f.slice(7))}${row('مدفوع / باقي',paid+' / '+(i.n-paid))}${row('القبض',n(i.pay)+' يوم '+esc(i.payDate))}<button data-gam="${j}">${i.received?'اتقبضت ✓ (إلغاء)':'قبضت الجمعية'}</button></div>`}).join('')},
 settings(){const c=S.cfg;return '<h1>الإعدادات</h1><div class="card">'+row('الدخل الثابت',n(c.fixed))+row('أقصى مصروف شهري',n(c.cap))+row('مصروف اليوم المتوقع',n(c.daily))+row('أيام النزول',c.days)+row('رصيد البداية',n(c.open))+row('طوارئ البداية',n(c.em0))+row('أول شهر',mname(mi(c.start)))+'</div><p class="mute">تعديل الإعدادات، وتسجيل الطوارئ، والرسومات: في المرحلة التانية.</p><h2>النسخ الاحتياطي وتصدير البيانات</h2><div class="card"><button class="go" data-act="xlsx">تصدير البيانات المالية إلى Excel</button><p><button data-act="json">تنزيل نسخة احتياطية JSON</button></p><label>استعادة نسخة JSON<input type="file" id="imp" accept=".json,application/json"></label></div><button data-act="out">تسجيل الخروج</button>'}};
 function render(){
- $('nav').hidden=!S;if(!S){app.innerHTML='<h1>أهلاً بيكي</h1><p>حسابك لسه فاضي. اختاري ملف البيانات <b>flousy-data.json</b> عشان ننقل بياناتك.</p><input type="file" id="imp" accept=".json,application/json"><button data-act="out">خروج</button>';return}
+ $('nav').hidden=!S;$('#top').hidden=!S;$('#back').style.visibility=tab==='home'?'hidden':'visible';if(!S){app.innerHTML='<h1>أهلاً بيكي</h1><p>حسابك لسه فاضي. اختاري ملف البيانات <b>flousy-data.json</b> عشان ننقل بياناتك.</p><input type="file" id="imp" accept=".json,application/json"><button data-act="out">خروج</button>';return}
  R=calc(S,tx,em,today());app.innerHTML=views[tab]();
  $('nav').innerHTML=[['home','الرئيسية'],['months','الشهور'],['+'],['goals','الأهداف'],['settings','الإعدادات']].map(([k,t])=>k==='+'?'<button class="plus" data-add aria-label="تسجيل">+</button>':`<button data-tab="${k}" aria-current="${tab===k}">${t}</button>`).join('')}
 const opts=(a,v)=>a.map(([k,t])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(t)}</option>`).join('');
@@ -137,7 +145,7 @@ function goalForm(i){const g=S.goals[i]||{name:'',amt:'',src:'vault',monthly:'',
  modal(field('اسم الهدف','name','text',g.name)+field('المبلغ','amt','number',g.amt)+`<label>المصدر<select name="src">${opts(Object.entries(SRC),g.src)}</select></label>`+field('المقتطع الشهري (للثابت)','monthly','number',g.monthly)+field('المقتطع الفردي (اختياري)','one','number',g.one),
  d=>{if(!d.name||!(+d.amt>0)){toast('اكتبي الاسم والمبلغ');return false}return main(s=>{i<0?s.goals.push(d):s.goals[i]=d})},i>=0&&(()=>main(s=>s.goals.splice(i,1))))}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||dlg.contains(b))return;const d=b.dataset;if(d.act)return act[d.act]?.();if(!S)return;
- if(d.tab){tab=d.tab;render();scrollTo(0,0)}else if('add'in d)txForm();else if(d.tx)txForm(tx.find(x=>x.id===d.tx));
+ if(d.tab){if(d.tab!==tab){history.pushState({tab:d.tab},'');tab=d.tab;render()}scrollTo(0,0)}else if('add'in d)txForm();else if(d.tx)txForm(tx.find(x=>x.id===d.tx));
  else if(d.conf){open=mi(d.conf);main(s=>s.conf[d.conf]=!s.conf[d.conf])}else if(d.gam)main(s=>s.inst[d.gam].received=!s.inst[d.gam].received);else if(d.goal)goalForm(+d.goal)});
 app.addEventListener('change',e=>{if(e.target.id==='imp'&&e.target.files[0])return restore(e.target);if(e.target.id==='actual')main(s=>s.actual=e.target.value===''?null:+e.target.value)});
 
@@ -186,12 +194,14 @@ function exportXlsx(){const R=calc(S,tx,em,today()),wb=XLSX.utils.book_new(),mon
  sheet(wb,'الأهداف',['الهدف','المبلغ','المصدر','المخصص','المتبقي','نسبة الإنجاز','الوصول المتوقع'],R.goals.map(g=>[g.name,+g.amt,SRC[g.src],g.saved,g.rest,g.amt?g.saved/g.amt:0,g.when!=null?mname(g.when):g.note]),{1:EGP,3:EGP,4:EGP,5:'0%'});
  const c=S.cfg;sheet(wb,'الإعدادات',['البند','القيمة','قسط شهري','أول قسط','عدد الشهور','مبلغ القبض','تاريخ القبض','اتقبضت'],[['الدخل الثابت',+c.fixed],['أقصى مصروف',+c.cap],['مصروف اليوم المتوقع',+c.daily],['أيام النزول',String(c.days)],['رصيد البداية',+c.open],['طوارئ البداية',+c.em0],['أول شهر',c.start],...S.inst.map(i=>[i.name,'',+i.amt,xd(i.first),+i.n,+i.pay,xd(i.payDate),i.received?'تم':''])],{1:EGP,2:EGP,3:DF,5:EGP,6:DF});
  wb.Workbook={Views:[{RTL:true}]};XLSX.writeFile(wb,'فلوسي_وهدفي_نسخة_احتياطية_'+today()+'.xlsx')}
-function login(){S=null;all=[];tx=[];em=[];$('nav').hidden=true;
+function login(){tab='home';$('#top').hidden=true;S=null;all=[];tx=[];em=[];$('nav').hidden=true;
  app.innerHTML='<h1>فلوسي وهدفي</h1><form id="log" class="card"><label>الإيميل<input name="email" type="email" required autocomplete="username"></label><label>كلمة السر<input name="password" type="password" required autocomplete="current-password"></label><button class="go">دخول</button></form>';
  $('#log').onsubmit=async e=>{e.preventDefault();const{error}=await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));if(error)toast('الدخول ما نجحش، راجعي الإيميل وكلمة السر');else start()}}
 async function start(){const{data}=await db.auth.getSession();if(!data.session)return login();uid=data.session.user.id;app.textContent='بنحمّل بياناتك…';
  if(await load())render();else app.textContent='مش قادرين نحمّل البيانات. اتأكدي من النت وحدّثي الصفحة.'}
-const act={json:backup,xlsx:()=>{try{exportXlsx()}catch(e){toast('التصدير فشل')}},out:async()=>{await db.auth.signOut();dlg.close();login()}};
+const act={back:()=>history.back(),reload:async()=>{if(await load()){render();toast('اتحدّث ✓')}},json:backup,xlsx:()=>{try{exportXlsx()}catch(e){toast('التصدير فشل')}},out:async()=>{await db.auth.signOut();dlg.close();login()}};
+addEventListener('popstate',e=>{if(dlg.open){dlg.close();history.pushState({tab},'');return}tab=e.state?.tab||'home';if(S){render();scrollTo(0,0)}});
+history.replaceState({tab:'home'},'');
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&db&&uid&&S&&!dlg.open&&await load())render()});
 if(!window.supabase||!window.APP_CONFIG?.url?.startsWith('https://'))app.textContent='الإعداد ناقص: اكتبي رابط ومفتاح Supabase في config.js';
 else{db=supabase.createClient(APP_CONFIG.url,APP_CONFIG.key);start()}
