@@ -35,6 +35,8 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 .list button.item{display:flex;justify-content:space-between;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 2px;background:none}
 @media(min-width:900px){main{max-width:860px}}
 #upd{position:fixed;bottom:88px;inset-inline:12px;max-width:420px;margin:auto;z-index:20;box-shadow:0 8px 24px #0005}#upd[hidden]{display:none}
+.hero{background:linear-gradient(125deg,#0000 22%,#000b 22%,#000b 29%,#ffffff12 29.2%,#0000 29.4%,#0000 33%,#000b 33%,#000b 40%,#ffffff12 40.2%,#0000 40.4%),linear-gradient(110deg,#070707,#303030);border:1px solid #ffffff1a;box-shadow:0 10px 26px #0004}
+.hero .due{color:#ff6b6b;font-size:19px;font-weight:600}.hero .all{border-top:1px solid #ffffff26;margin-top:12px;padding-top:8px;display:flex;justify-content:space-between;font-size:13px;color:#ddd}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
@@ -118,16 +120,16 @@ let theme=load_('theme'),hide=!!load_('hide');
 function paint(){theme?document.documentElement.dataset.theme=theme:delete document.documentElement.dataset.theme;$('#th').textContent=theme===''?'◐':theme==='light'?'☀':'☾'}
 paint();
 const views={
-home(){const m=R.now,cap=+S.cfg.cap,p=cap?m.exp/cap*100:0,v=m.vault,nx=nextDue()[0],al=budgets().filter(x=>x.p>=50),last=[...tx].sort((x,y)=>y.date.localeCompare(x.date)).slice(0,4);
+home(){const m=R.now,cap=+S.cfg.cap,p=cap?m.exp/cap*100:0,v=m.vault,al=budgets().filter(x=>x.p>=50),last=[...tx].sort((x,y)=>y.date.localeCompare(x.date)).slice(0,4);
  const w=[];if(m.allow<0)w.push('عديتي حد الصرف الشهري');else if(m.allow>R.avail)w.push('المسموح للصرف أكبر من المتاح في الخزنة');if(R.left<0)w.push('عديتي حد النهارده');if(R.free<0)w.push('المخصص للأهداف أكبر من الخزنة');if(!m.ok)w.push('أكدي قبض الثابت من «المزيد ← الشهور»');
- return `<div class="hero"><button data-act="eye" aria-label="إخفاء أو إظهار الرصيد">${hide?'إظهار':'إخفاء'}</button><small>الرصيد في الخزنة</small><b>${hide?'••••':money(v)}</b><small>للأهداف ${hide?'••':n(v-R.free)} · الحر ${hide?'••':n(R.free)}</small></div>
+ const pend=dues().filter(x=>!x.paid&&x.m<=R.cur&&S.conf[ym(x.m)]),ps=sum(pend.map(x=>x.amt)),g=x=>hide?'••••':x;
+ return `<div class="hero"><button data-act="eye">${hide?'إظهار':'إخفاء'}</button><small>الرصيد المتاح</small><b>${g(money(v))} <span style="font-size:24px">جنيه</span></b>${ps?`<small>المبلغ تحت التسوية</small><div class="due">${g(n(ps))} جنيه</div><small>(${[...new Set(pend.map(x=>esc(x.name)))].join('، ')})</small>`:''}<div class="all"><span>كل اللي معاكي</span><b style="display:inline;font-size:16px">${g(n(v+ps))} جنيه</b></div></div>
  <div class="card"><small>${R.left<0?'عديتي حد النهارده بـ':'تقدري تصرفي النهارده'}</small><div class="today" style="padding:0"><b class="${R.left<0?'neg':''}">${n(Math.abs(R.left))}</b></div>${row('صرفتي من ميزانية الشهر',n(m.exp)+' من '+n(cap))}<div class="bar"><i style="width:${Math.min(100,p)}%${p>100?';background:var(--red)':''}"></i></div><small>باقي ${n(m.allow)} في ${mname(R.cur)}</small></div>
  ${w.map(t=>`<div class="card warn">⚠ ${t}</div>`).join('')}${al.map(x=>`<div class="card warn">⚠ ${esc(x.c)}: ${x.p>100?'عدت الميزانية':'وصلت '+Math.floor(x.p)+'%'}</div>`).join('')}
- <div class="card">${row('صندوق الطوارئ',n(R.emBal)+' <button data-tab="emergency">التفاصيل</button>')}</div>
- ${nx?`<h2>اللي جاي عليكي</h2><div class="card">${row(esc(nx.name)+'<br><small>'+nx.d+'</small>',n(nx.amt))}</div>`:''}
  <h2>آخر العمليات</h2><div class="card list">${last.map(txRow).join('')||'<p class="mute">لسه مفيش. دوسي + وسجلي أول عملية.</p>'}</div>
- <h2>أهدافي</h2>${R.goals.map((g,i)=>goalCard(g,i)).join('')}
- <div class="card">الفلوس اللي معاكي فعلاً<input id="actual" type="number" inputmode="decimal" value="${esc(S.actual??'')}">${S.actual!=null&&S.actual!==''?row('الفرق عن الخزنة',money(S.actual-v)):''}</div>`},
+ ${dueCard()}
+ <div class="card">${row('صندوق الطوارئ',n(R.emBal)+' <button data-tab="emergency">التفاصيل</button>')}</div>
+ <h2>أهدافي</h2>${R.goals.map((g,i)=>goalCard(g,i)).join('')}`},
 ops(){const cats=[...new Set(tx.map(x=>x.cat))];return `<h1>العمليات</h1><input id="q" type="search" placeholder="دوري بالتصنيف أو الملاحظة" value="${esc(F.q)}" aria-label="بحث">
  <div class="two"><select id="ft" aria-label="النوع">${opts([['','كل الأنواع'],['in','دخل'],['out','مصروف']],F.t)}</select><select id="fc" aria-label="التصنيف">${opts([['','كل التصنيفات'],...cats.map(c=>[c,c])],F.c)}</select></div>
  <select id="fk" aria-label="الشهر">${opts([['','كل الشهور'],...[...new Set(tx.map(x=>fm(x.date)))].sort((a,b)=>b-a).map(k=>[String(k),mname(k)])],F.k)}</select><div id="list">${opList()}</div>`},
@@ -197,6 +199,10 @@ function budgets(){return Object.entries(S.budgets||{}).map(([c,plan])=>{const u
 const F={q:'',t:'',c:'',k:''};
 const txRow=x=>`<button class="item" data-tx="${x.id}"><span>${x.type==='in'?'↓':'↑'} ${esc(x.cat)}<br><small>${x.date} ${esc(x.note)}</small></span><b class="${x.type==='in'?'pos':'neg'}">${x.type==='in'?'+':'−'}${n(x.amt)}</b></button>`;
 function opList(){const l=tx.filter(x=>(!F.t||x.type===F.t)&&(!F.c||x.cat===F.c)&&(!F.k||fm(x.date)===+F.k)&&(x.cat+' '+(x.note||'')).includes(F.q.trim())).sort((a,b)=>b.date.localeCompare(a.date)),t=k=>sum(l.filter(x=>x.type===k).map(x=>+x.amt));return `<div class="card">${row('دخل',n(t('in')))+row('مصروف',n(t('out')))}</div><div class="card list">${l.map(txRow).join('')||'<p class="mute">مفيش نتايج.</p>'}</div>`}
+function dues(){return S.inst.flatMap((i,j)=>Array.from({length:+i.n},(_,k)=>{const x=mi(i.first)+k,last=new Date(Math.floor(x/12),x%12+1,0).getDate(),d=ym(x)+'-'+String(Math.min(+i.first.slice(8),last)).padStart(2,'0'),m=fm(d);return{j,k,d,m,name:i.name,amt:+i.amt,paid:!!i.done?.[k]}})).filter(x=>x.m>=R.start)}
+const dmy=d=>d.split('-').reverse().join('/');
+function dueCard(){const all=dues().sort((a,b)=>a.d.localeCompare(b.d));const list=S.inst.flatMap((_,j)=>{const l=all.filter(x=>x.j===j),late=l.filter(x=>x.m<R.cur&&!x.paid),now=l.filter(x=>x.m===R.cur),next=l.find(x=>x.m>R.cur);return[...late.map(x=>['متأخر',x]),...now.map(x=>['قسط الشهر ده',x]),...(next?[['القسط الجاي',next]]:[])]});
+ return list.length?'<h2>اللي جاي عليكي</h2><div class="card">'+list.map(([t,x])=>{const red=!x.paid&&x.m<=R.cur;return `<div class="row"><span class="${red?'neg':''}">${esc(x.name)} · ${t}<br><small>${dmy(x.d)}</small></span><span style="text-align:end"><b class="${red?'neg':x.paid?'pos':''}">${n(x.amt)}</b><br>${x.paid?'<small>اتدفع ✓</small>':x.m<=R.cur?`<button data-paid="${x.j}:${x.k}">دفعته</button>`:''}</span></div>`}).join('')+'</div>':''}
 function goalForm(i){const g=S.goals[i]||{name:'',amt:'',src:'vault',monthly:'',one:''};
  modal(field('اسم الهدف','name','text',g.name)+field('المبلغ','amt','number',g.amt)+`<label>المصدر<select name="src">${opts(Object.entries(SRC),g.src)}</select></label>`+field('المقتطع الشهري (للثابت)','monthly','number',g.monthly)+field('المقتطع الفردي (اختياري)','one','number',g.one),
  d=>{if(!d.name||!(+d.amt>0)){toast('اكتبي الاسم والمبلغ');return false}return main(s=>{i<0?s.goals.push(d):s.goals[i]=d})},i>=0&&(()=>main(s=>s.goals.splice(i,1))))}
@@ -261,7 +267,7 @@ const act={back:()=>history.back(),reload:async()=>{toast('بنحدّث…');try
 addEventListener('popstate',e=>{if(dlg.open){dlg.close();history.pushState({tab},'');return}tab=e.state?.tab||'home';if(S){render();scrollTo(0,0)}});
 history.replaceState({tab:'home'},'');
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&db&&uid&&S&&!dlg.open&&await load())render()});
-const APP_VER='5';let later='',lastCheck=0;
+const APP_VER='6';let later='',lastCheck=0;
 async function checkUpdate(){if(Date.now()-lastCheck<60000)return;lastCheck=Date.now();
  try{const t=await(await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text(),v=t.match(/const APP_VER='([\w.]+)'/)?.[1];
   if(v&&v!==APP_VER&&v!==later){$('#upd').hidden=false;$('#un').onclick=()=>{later=v;$('#upd').hidden=true};
