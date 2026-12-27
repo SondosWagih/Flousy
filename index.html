@@ -29,6 +29,11 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 #toast{position:fixed;bottom:90px;inset-inline:20px;text-align:center;pointer-events:none}#toast span{background:var(--ink);color:var(--bg);padding:6px 16px;border-radius:20px}
 #top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;justify-content:space-between;align-items:center;max-width:560px;margin:auto;padding:10px 16px}
 #top[hidden]{display:none}#top button{width:42px;height:42px;padding:0;font-size:20px}body{overscroll-behavior-y:contain}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two .card{margin:0}.two b{display:block;font-size:20px}
+.donut{width:150px;height:150px;border-radius:50%;margin:10px auto;mask:radial-gradient(circle,#0000 52%,#000 53%)}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px}
+.pays{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pays button{min-width:44px;padding:4px}.pays .on{background:var(--acc);color:#fff}
+.list button.item{display:flex;justify-content:space-between;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 2px;background:none}
+@media(min-width:900px){main{max-width:860px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
@@ -108,15 +113,20 @@ const row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
 const goalCard=(g,i,edit)=>`<div class="card"><div class="row"><b>${esc(g.name)}</b><span>${g.amt?Math.floor(g.saved/g.amt*100):0}%</span></div><div class="bar"><i style="width:${Math.min(100,g.saved/g.amt*100||0)}%"></i></div>
 <small>${n(g.saved)} من ${n(g.amt)}، فاضل ${n(g.rest)}. المصدر: ${SRC[g.src]||''}</small><div>${g.when!=null?`المتوقع ${mname(g.when)} (${Math.max(0,g.when-R.cur)} شهر)`:esc(g.note)}</div>${edit?`<button data-goal="${i}">تعديل</button>`:''}</div>`;
 const views={
-home(){const v=R.now.vault,locked=v-R.free,a=R.now.allow,act=S.actual;
- const w=[];if(a<0)w.push('عديتي حد الصرف الشهري');else if(a>R.avail)w.push('المسموح للصرف أكبر من المتاح في الخزنة');
- if(R.left<0)w.push('عديتي حد النهارده');if(R.free<0)w.push('المخصص للأهداف أكبر من الخزنة');if(!R.now.ok)w.push('أكدي قبض الثابت من شاشة الشهور');
- return `<div class="hero"><small>في خزنتك دلوقتي</small><b>${money(v)}</b><div class="split" aria-hidden="true"><i style="width:${v>0?Math.max(0,Math.min(100,locked/v*100)):0}%;background:var(--gold)"></i></div><small>للأهداف ${n(locked)}، والحر ${n(R.free)}</small></div>
- ${w.map(t=>`<div class="card warn">${t}</div>`).join('')}
- <div class="today">تقدري تصرفي النهارده<b class="${R.left<0?'neg':''}">${n(R.left)}</b><small>من حد يومي ${n(R.daily)}</small></div>
- <div class="card">${row('صرفتي الشهر ده',n(R.now.exp))}${row('المسموح لباقي الشهر',money(a))}${row('مخصص أهداف شهرية',n(R.sFix))}${row('مخصص أهداف فردية',n(R.sOne))}${row('صندوق الطوارئ',n(R.emBal))}</div>
- <div class="card">الفلوس اللي معاكي فعلاً<input id="actual" type="number" inputmode="decimal" value="${esc(act??'')}">${act!=null&&act!==''?row('الفرق عن الخزنة',money(act-v)):''}</div>
- <div class="links"><button data-tab="emergency">صندوق الطوارئ</button><button data-tab="charts">الرسومات</button></div><h2>أهدافي</h2>${R.goals.map((g,i)=>goalCard(g,i)).join('')}`},
+home(){const m=R.now,cap=+S.cfg.cap,p=cap?m.exp/cap*100:0,v=m.vault,nx=nextDue()[0],al=budgets().filter(x=>x.p>=50),last=[...tx].sort((x,y)=>y.date.localeCompare(x.date)).slice(0,4);
+ const w=[];if(m.allow<0)w.push('عديتي حد الصرف الشهري');else if(m.allow>R.avail)w.push('المسموح للصرف أكبر من المتاح في الخزنة');if(R.left<0)w.push('عديتي حد النهارده');if(R.free<0)w.push('المخصص للأهداف أكبر من الخزنة');if(!m.ok)w.push('أكدي قبض الثابت من «المزيد ← الشهور»');
+ return `<div class="hero"><small>${R.left<0?'عديتي حد النهارده بـ':'تقدري تصرفي النهارده'}</small><b>${n(Math.abs(R.left))}</b><small>ميزانية الشهر: صرفتي ${n(m.exp)} من ${n(cap)}</small><div class="split"><i style="width:${Math.min(100,p)}%;background:${p>100?'#ff8577':'var(--gold)'}"></i></div><small>باقي ${n(m.allow)} في ${mname(R.cur)}</small></div>
+ ${w.map(t=>`<div class="card warn">⚠ ${t}</div>`).join('')}${al.map(x=>`<div class="card warn">⚠ ${esc(x.c)}: ${x.p>100?'عدت الميزانية':'وصلت '+Math.floor(x.p)+'%'}</div>`).join('')}
+ <div class="two"><div class="card"><small>في الخزنة</small><b>${money(v)}</b><small>الحر ${n(R.free)}</small></div><div class="card"><small>الطوارئ</small><b>${n(R.emBal)}</b><button data-tab="emergency">التفاصيل</button></div></div>
+ ${nx?`<h2>اللي جاي عليكي</h2><div class="card">${row(esc(nx.name)+'<br><small>'+nx.d+'</small>',n(nx.amt))}</div>`:''}
+ <h2>آخر العمليات</h2><div class="card list">${last.map(txRow).join('')||'<p class="mute">لسه مفيش. دوسي + وسجلي أول عملية.</p>'}</div>
+ <h2>أهدافي</h2>${R.goals.map((g,i)=>goalCard(g,i)).join('')}
+ <div class="card">الفلوس اللي معاكي فعلاً<input id="actual" type="number" inputmode="decimal" value="${esc(S.actual??'')}">${S.actual!=null&&S.actual!==''?row('الفرق عن الخزنة',money(S.actual-v)):''}</div>`},
+ops(){const cats=[...new Set(tx.map(x=>x.cat))];return `<h1>العمليات</h1><input id="q" type="search" placeholder="دوري بالتصنيف أو الملاحظة" value="${esc(F.q)}" aria-label="بحث">
+ <div class="two"><select id="ft" aria-label="النوع">${opts([['','كل الأنواع'],['in','دخل'],['out','مصروف']],F.t)}</select><select id="fc" aria-label="التصنيف">${opts([['','كل التصنيفات'],...cats.map(c=>[c,c])],F.c)}</select></div>
+ <select id="fk" aria-label="الشهر">${opts([['','كل الشهور'],...[...new Set(tx.map(x=>fm(x.date)))].sort((a,b)=>b-a).map(k=>[String(k),mname(k)])],F.k)}</select><div id="list">${opList()}</div>`},
+more(){return '<h1>المزيد</h1>'+[['months','الشهور وقبض الثابت'],['goals','الأهداف والأقساط والديون'],['budgets','ميزانية التصنيفات'],['emergency','صندوق الطوارئ'],['settings','الإعدادات والتصدير']].map(([k,t])=>`<p><button style="width:100%;padding:14px;text-align:start" data-tab="${k}">${t}</button></p>`).join('')},
+budgets(){return '<h1>ميزانية التصنيفات</h1><p class="mute">عن '+mname(R.cur)+'</p>'+(budgets().map(x=>`<div class="card">${row((x.p>100?'⚠ ':'')+esc(x.c),n(x.used)+' من '+n(x.plan))}<div class="bar"><i style="width:${Math.min(100,x.p)}%${x.p>=90?';background:var(--red)':''}"></i></div><small>${x.p>100?'زيادة '+n(x.used-x.plan):'باقي '+n(x.plan-x.used)} (${Math.floor(x.p)}%)</small></div>`).join('')||'<p class="mute">لسه محددتيش ميزانية لأي تصنيف.</p>')+'<button class="go" data-act="bud">تحديد الميزانيات</button>'},
 months(){return '<h1>الشهور</h1>'+R.months.map(m=>{const past=m.k<=R.cur,list=tx.filter(x=>fm(x.date)===m.k).sort((a,b)=>b.date.localeCompare(a.date));
  return `<details class="card" data-m="${m.k}" ${open===m.k?'open':''}><summary><span>${mname(m.k)}</span><small>${m.k===R.cur?'الشهر الحالي':past?'اترحّل ✓':'قادم'}</small></summary>
  ${row('الثابت',n(m.fx))}${row('الأقساط',n(m.ins))}${row('الدخل الإضافي',n(m.inc))}${row('ميزانية المصروف',n(S.cfg.cap))}${row('المصروف',n(m.exp))}${row('المسموح للصرف',money(m.allow))}${row('التحويشة',money(m.save))}
@@ -125,7 +135,7 @@ months(){return '<h1>الشهور</h1>'+R.months.map(m=>{const past=m.k<=R.cur,l
  ${list.map(x=>`<div class="row"><span>${esc(x.cat)}<br><small>${x.date} ${esc(x.note)}</small></span><span><b class="${x.type==='in'?'pos':'neg'}">${n(x.amt)}</b> <button data-tx="${x.id}">تعديل</button></span></div>`).join('')}</details>`}).join('')},
 goals(){return '<h1>الأهداف</h1>'+R.goals.map((g,i)=>goalCard(g,i,1)).join('')+'<button class="go" data-goal="-1">هدف جديد</button><h2>الأقساط والجمعيات</h2>'+S.inst.map((i,j)=>{
  const d=today(),f=i.first,paid=Math.min(i.n,Math.max(0,mi(d)-mi(f)+(d.slice(8)>=f.slice(8)?1:0)));
- return `<div class="card"><b>${esc(i.name)}</b>${row('القسط',n(i.amt))}${row('أول وآخر قسط',f+' / '+ym(mi(f)+ +i.n-1)+f.slice(7))}${row('مدفوع / باقي',paid+' / '+(i.n-paid))}${row('القبض',n(i.pay)+' يوم '+esc(i.payDate))}<button data-inst="${j}">تعديل</button> <button data-gam="${j}" ${+i.pay?"":"hidden"}>${i.received?'اتقبضت ✓ (إلغاء)':'قبضت الجمعية'}</button></div>`}).join('')+'<button class="go" data-inst="-1">قسط أو جمعية جديدة</button>'},
+ return `<div class="card"><b>${esc(i.name)}</b>${row('القسط',n(i.amt))}${row('أول وآخر قسط',f+' / '+ym(mi(f)+ +i.n-1)+f.slice(7))}${row('مدفوع / باقي',paid+' / '+(i.n-paid))}${(+i.pay?row('القبض',n(i.pay)+' يوم '+esc(i.payDate)):'')+debt(i)+payLog(i,j)}<button data-inst="${j}">تعديل</button> <button data-gam="${j}" ${+i.pay?"":"hidden"}>${i.received?'اتقبضت ✓ (إلغاء)':'قبضت الجمعية'}</button></div>`}).join('')+'<button class="go" data-inst="-1">قسط أو جمعية جديدة</button>'},
 settings(){const c=S.cfg;return `<h1>الإعدادات</h1><div class="card">${row('الدخل الثابت',n(c.fixed))+row('أقصى مصروف شهري',n(c.cap))+row('مصروف اليوم المتوقع',n(c.daily))+row('أيام النزول',c.days)+row('رصيد البداية',n(c.open))+row('طوارئ البداية',n(c.em0))+row('أول شهر',mname(mi(c.start)))}<button data-act="cfg">تعديل</button></div>
 <h2>لو الثابت اتغير</h2><div class="card">${(S.changes||[]).map((x,i)=>row('من '+mname(mi(x.from)),n(x.amt)+` <button data-chg="${i}">مسح</button>`)).join('')}<button data-act="chg">إضافة تغيير</button></div>
 <h2>التصنيفات</h2><div class="card">${row('الدخل',S.cats.in.length)+row('المصروفات',S.cats.out.length)}<button data-act="cats">تعديل القوايم</button></div>
@@ -133,7 +143,11 @@ settings(){const c=S.cfg;return `<h1>الإعدادات</h1><div class="card">${
 emergency(){const l=[...em].sort((a,b)=>b.date.localeCompare(a.date));return `<h1>صندوق الطوارئ</h1><div class="hero"><small>الرصيد الحالي</small><b>${money(R.emBal)}</b><small>رصيد البداية ${n(S.cfg.em0)}. مش داخل في الخزنة.</small></div><p><button class="go" data-em="new">زيادة أو خصم</button></p>${l.length?'<div class="card">'+l.map(x=>`<div class="row"><span>${x.dir==='out'?'خصم':'زيادة'} ${esc(x.note)}<br><small>${x.date}</small></span><span><b class="${x.dir==='out'?'neg':'pos'}">${n(x.amt)}</b> <button data-em="${x.id}">تعديل</button></span></div>`).join('')+'</div>':'<p class="mute">لسه مفيش حركات.</p>'}`},
 charts(){const past=R.months.filter(m=>m.k<=R.cur).slice(-6),cats={};tx.filter(x=>x.type==='out'&&fm(x.date)===R.cur).forEach(x=>cats[x.cat]=(cats[x.cat]||0)+ +x.amt);
  const lab=m=>MN[m.k%12],inc=m=>(m.ok?m.fx:0)+m.inc;
- return '<h1>الرسومات</h1>'+bars('صرفتي في إيه ('+mname(R.cur)+')',Object.entries(cats).sort((a,b)=>b[1]-a[1]))
+ const C=['#3fb5a3','#d9992b','#e06c75','#7aa2f7','#bb9af7','#9ece6a','#ff9e64','#73daca'];const list=Object.entries(cats).sort((a,b)=>b[1]-a[1]),tot=sum(list.map(x=>x[1]));let at=0;
+ const seg=list.map(([c,v],i)=>{const f=at;at+=v/tot*100;return `${C[i%8]} ${f}% ${at}%`}).join(',');const prev=R.months[R.cur-R.start-1];
+ const donut=tot?`<div class="card"><b>فلوسك راحت فين؟ (${mname(R.cur)})</b><div class="donut" style="background:conic-gradient(${seg})"></div>${list.map(([c,v],i)=>row(`<i class="dot" style="background:${C[i%8]}"></i>${esc(c)}`,n(v)+' ('+Math.round(v/tot*100)+'%)')).join('')}</div>`:'';
+ const cmp=prev?`<div class="card">${row('مصروف عن الشهر اللي فات',(R.now.exp>=prev.exp?'▲ ':'▼ ')+n(Math.abs(R.now.exp-prev.exp)))}</div>`:'';
+ return '<h1>تحليلات</h1>'+donut+cmp
  +bars('المصروف مقابل الحد',[['الحد',+S.cfg.cap],['المصروف',R.now.exp]])
  +bars('الدخل',past.map(m=>[lab(m),inc(m)]))+bars('المصروفات',past.map(m=>[lab(m),m.exp]))
  +bars('الخزنة عبر الشهور',past.map(m=>[lab(m),m.vault]))+bars('التحويشة',past.map(m=>[lab(m),m.save]))
@@ -144,7 +158,7 @@ function bars(title,items,max){const top=max||Math.max(...items.map(i=>Math.abs(
 function render(){
  $('nav').hidden=!S;$('#top').hidden=!S;$('#back').style.visibility=tab==='home'?'hidden':'visible';if(!S){app.innerHTML='<h1>أهلاً بيكي</h1><p>حسابك لسه فاضي. اختاري ملف البيانات <b>flousy-data.json</b> عشان ننقل بياناتك.</p><input type="file" id="imp" accept=".json,application/json"><button data-act="out">خروج</button>';return}
  R=calc(S,tx,em,today());app.innerHTML=views[tab]();
- $('nav').innerHTML=[['home','الرئيسية'],['months','الشهور'],['+'],['goals','الأهداف'],['settings','الإعدادات']].map(([k,t])=>k==='+'?'<button class="plus" data-add aria-label="تسجيل">+</button>':`<button data-tab="${k}" aria-current="${tab===k}">${t}</button>`).join('')}
+ $('nav').innerHTML=[['home','الرئيسية'],['ops','العمليات'],['+'],['charts','تحليلات'],['more','المزيد']].map(([k,t])=>k==='+'?'<button class="plus" data-add aria-label="تسجيل">+</button>':`<button data-tab="${k}" aria-current="${tab===k}">${t}</button>`).join('')}
 const opts=(a,v)=>a.map(([k,t])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(t)}</option>`).join('');
 const field=(l,name,type,v)=>`<label>${l}<input name="${name}" type="${type}" value="${esc(v)}" ${type==='number'?'min="0" step="any"':''}></label>`;
 function modal(html,onSave,onDel){dlg.innerHTML=`<form method="dialog">${html}<button class="go" value="ok">حفظ</button> <button value="no" formnovalidate>إلغاء</button> ${onDel?'<button type="button" class="neg" id="del">مسح</button>':''}</form>`;
@@ -159,22 +173,31 @@ function emForm(x){const id=x?x.id:'em'+Date.now();x=x||{dir:'',date:today(),amt
  modal(`<label>نوع الحركة<select name="dir" required>${opts([['','اختاري'],['in','زيادة'],['out','خصم']],x.dir)}</select></label>${field('المبلغ','amt','number',x.amt)+field('التاريخ','date','date',x.date)+field('السبب','note','text',x.note)}`,
  d=>{if(!d.dir||!(+d.amt>0)||!d.date){toast('اختاري النوع واكتبي المبلغ والتاريخ');return false}return save(id,{...d,amt:+d.amt,kind:'em'})},x.id&&(()=>save(id)))}
 function instForm(i){const v=S.inst[i]||{name:'',type:'جمعية',amt:'',first:today(),n:'',pay:'',payDate:'',received:false};
- modal(field('الاسم','name','text',v.name)+`<label>النوع<select name="type">${opts([['جمعية','جمعية'],['قسط','قسط']],v.type)}</select></label>`+field('القسط الشهري','amt','number',v.amt)+field('تاريخ أول قسط','first','date',v.first)+field('عدد الشهور','n','number',v.n)+field('مبلغ القبض (للجمعية)','pay','number',v.pay)+field('تاريخ القبض','payDate','date',v.payDate),
+ modal(field('الاسم','name','text',v.name)+`<label>النوع<select name="type">${opts([['جمعية','جمعية'],['قسط','قسط'],['دين بفايدة','دين بفايدة']],v.type)}</select></label>`+field('القسط الشهري','amt','number',v.amt)+field('تاريخ أول قسط','first','date',v.first)+field('عدد الشهور','n','number',v.n)+field('مبلغ القبض (للجمعية)','pay','number',v.pay)+field('تاريخ القبض','payDate','date',v.payDate)+`<p class="mute">للدين بفايدة بس:</p><label>الفايدة محسوبة إزاي<select name="basis">${opts([['year','نسبة في السنة'],['total','نسبة على المدة كلها'],['cash','عارفة سعر الكاش']],v.basis||'year')}</select></label>`+field('نسبة الفايدة %','rate','number',v.rate||'')+field('سعر الكاش','cash','number',v.cash||''),
  d=>{if(!d.name||!(+d.amt>0)||!(+d.n>0)||!d.first){toast('اكملي الاسم والقسط وأول تاريخ والعدد');return false}const gam=d.type==='جمعية';if(gam&&+d.pay&&!d.payDate){toast('اكتبي تاريخ القبض');return false}
   return main(s=>{const o={...d,amt:+d.amt,n:+d.n,pay:gam?+d.pay||0:0,payDate:gam?d.payDate:'',received:gam&&!!v.received};i<0?s.inst.push(o):s.inst[i]=o})},i>=0&&(()=>main(s=>s.inst.splice(i,1))))}
-const forms={cfg(){const c=S.cfg,L=[['fixed','الدخل الثابت'],['cap','أقصى مصروف شهري'],['daily','مصروف اليوم المتوقع'],['days','أيام النزول'],['open','رصيد البداية'],['em0','طوارئ البداية']];
+const forms={bud(){modal(S.cats.out.map((c,i)=>field(esc(c),'b'+i,'number',S.budgets?.[c]||'')).join(''),d=>main(s=>s.budgets=Object.fromEntries(s.cats.out.map((c,i)=>[c,+d['b'+i]]).filter(x=>x[1]>0))))},
+ cfg(){const c=S.cfg,L=[['fixed','الدخل الثابت'],['cap','أقصى مصروف شهري'],['daily','مصروف اليوم المتوقع'],['days','أيام النزول'],['open','رصيد البداية'],['em0','طوارئ البداية']];
   modal(L.map(([k,l])=>field(l,k,'number',c[k])).join('')+field('أول شهر في الحساب','start','month',c.start)+'<p class="mute">تغيير الثابت هنا بيأثر على كل الشهور. لو اتغير من شهر معين استخدمي «إضافة تغيير».</p>',
   d=>{if(L.some(([k])=>d[k]==='')||!/^\d{4}-\d\d$/.test(d.start)){toast('اكملي كل الخانات');return false}L.forEach(([k])=>d[k]=+d[k]);return main(s=>s.cfg=d)})},
  chg(){const k=fm(today()),ms=[0,1,2,3,4,5].map(i=>[ym(Math.max(k,mi(S.cfg.start))+i),mname(Math.max(k,mi(S.cfg.start))+i)]);
   modal(`<label>من شهر<select name="from">${opts(ms)}</select></label>`+field('الثابت الجديد','amt','number',''),d=>{if(!(+d.amt>0)){toast('اكتبي المبلغ');return false}return main(s=>s.changes=[...(s.changes||[]).filter(x=>x.from!==d.from),{from:d.from,amt:+d.amt}])})},
  cats(){const box=(l,k)=>`<label>${l} (كل تصنيف في سطر)<textarea name="${k}" rows="7">${esc(S.cats[k].join('\n'))}</textarea></label>`;
   modal(box('الدخل','in')+box('المصروفات','out'),d=>{const l=v=>[...new Set(v.split('\n').map(x=>x.trim()).filter(Boolean))];if(!l(d.in).length||!l(d.out).length){toast('القايمة ما تنفعش تبقى فاضية');return false}return main(s=>s.cats={in:l(d.in),out:l(d.out)})})}};
+function debt(i){if(i.type!=='دين بفايدة')return'';const t=i.amt*i.n,p=i.basis==='cash'?+i.cash||t:t/(1+(+i.rate||0)/100*(i.basis==='total'?1:i.n/12));return row('إجمالي اللي هتدفعيه',n(t))+row('من غير فوايد',n(p))+row('الفوايد',n(t-p))}
+function payLog(i,j){const c=Object.values(i.done||{}).filter(Boolean).length;return `<details><summary>سجل الدفع: ${c} من ${i.n} (${n(c*i.amt)})</summary><div class="pays">${Array.from({length:Math.min(+i.n,120)},(_,k)=>`<button class="${i.done?.[k]?'on':''}" data-paid="${j}:${k}" aria-pressed="${!!i.done?.[k]}">${i.done?.[k]?'✓':''}${k+1}</button>`).join('')}</div></details>`}
+function nextDue(){const t=today();return S.inst.map(i=>{for(let k=0;k<+i.n;k++){const x=mi(i.first)+k,last=new Date(Math.floor(x/12),x%12+1,0).getDate(),d=ym(x)+'-'+String(Math.min(+i.first.slice(8),last)).padStart(2,'0');if(d>=t&&!i.done?.[k])return{name:i.name,amt:+i.amt,d}}}).filter(Boolean).sort((a,b)=>a.d.localeCompare(b.d))}
+function budgets(){return Object.entries(S.budgets||{}).map(([c,plan])=>{const used=sum(tx.filter(x=>x.type==='out'&&x.cat===c&&fm(x.date)===R.cur).map(x=>+x.amt));return{c,plan,used,p:used/plan*100}})}
+const F={q:'',t:'',c:'',k:''};
+const txRow=x=>`<button class="item" data-tx="${x.id}"><span>${x.type==='in'?'↓':'↑'} ${esc(x.cat)}<br><small>${x.date} ${esc(x.note)}</small></span><b class="${x.type==='in'?'pos':'neg'}">${x.type==='in'?'+':'−'}${n(x.amt)}</b></button>`;
+function opList(){const l=tx.filter(x=>(!F.t||x.type===F.t)&&(!F.c||x.cat===F.c)&&(!F.k||fm(x.date)===+F.k)&&(x.cat+' '+(x.note||'')).includes(F.q.trim())).sort((a,b)=>b.date.localeCompare(a.date)),t=k=>sum(l.filter(x=>x.type===k).map(x=>+x.amt));return `<div class="card">${row('دخل',n(t('in')))+row('مصروف',n(t('out')))}</div><div class="card list">${l.map(txRow).join('')||'<p class="mute">مفيش نتايج.</p>'}</div>`}
 function goalForm(i){const g=S.goals[i]||{name:'',amt:'',src:'vault',monthly:'',one:''};
  modal(field('اسم الهدف','name','text',g.name)+field('المبلغ','amt','number',g.amt)+`<label>المصدر<select name="src">${opts(Object.entries(SRC),g.src)}</select></label>`+field('المقتطع الشهري (للثابت)','monthly','number',g.monthly)+field('المقتطع الفردي (اختياري)','one','number',g.one),
  d=>{if(!d.name||!(+d.amt>0)){toast('اكتبي الاسم والمبلغ');return false}return main(s=>{i<0?s.goals.push(d):s.goals[i]=d})},i>=0&&(()=>main(s=>s.goals.splice(i,1))))}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||dlg.contains(b))return;const d=b.dataset;if(d.act)return (act[d.act]||forms[d.act])?.();if(!S)return;if(d.em)return emForm(em.find(x=>x.id===d.em));if(d.inst)return instForm(+d.inst);if(d.chg)return main(s=>s.changes.splice(+d.chg,1));
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||dlg.contains(b))return;const d=b.dataset;if(d.act)return (act[d.act]||forms[d.act])?.();if(!S)return;if(d.em)return emForm(em.find(x=>x.id===d.em));if(d.inst)return instForm(+d.inst);if(d.paid){const[j,k]=d.paid.split(':');open=+j;return main(s=>{const i=s.inst[j];i.done={...i.done,[k]:!i.done?.[k]}})}if(d.chg)return main(s=>s.changes.splice(+d.chg,1));
  if(d.tab){if(d.tab!==tab){history.pushState({tab:d.tab},'');tab=d.tab;render()}scrollTo(0,0)}else if('add'in d)txForm();else if(d.tx)txForm(tx.find(x=>x.id===d.tx));
  else if(d.conf){open=mi(d.conf);main(s=>s.conf[d.conf]=!s.conf[d.conf])}else if(d.gam)main(s=>s.inst[d.gam].received=!s.inst[d.gam].received);else if(d.goal)goalForm(+d.goal)});
+app.addEventListener('input',e=>{const k={q:'q',ft:'t',fc:'c',fk:'k'}[e.target.id];if(k){F[k]=e.target.value;$('#list').innerHTML=opList()}});
 app.addEventListener('change',e=>{if(e.target.id==='imp'&&e.target.files[0])return restore(e.target);if(e.target.id==='actual')main(s=>s.actual=e.target.value===''?null:+e.target.value)});
 
 let db,uid,all=[];
@@ -222,7 +245,7 @@ function exportXlsx(){const R=calc(S,tx,em,today()),wb=XLSX.utils.book_new(),mon
  sheet(wb,'الأهداف',['الهدف','المبلغ','المصدر','المخصص','المتبقي','نسبة الإنجاز','الوصول المتوقع'],R.goals.map(g=>[g.name,+g.amt,SRC[g.src],g.saved,g.rest,g.amt?g.saved/g.amt:0,g.when!=null?mname(g.when):g.note]),{1:EGP,3:EGP,4:EGP,5:'0%'});
  const c=S.cfg;sheet(wb,'الإعدادات',['البند','القيمة','قسط شهري','أول قسط','عدد الشهور','مبلغ القبض','تاريخ القبض','اتقبضت'],[['الدخل الثابت',+c.fixed],['أقصى مصروف',+c.cap],['مصروف اليوم المتوقع',+c.daily],['أيام النزول',String(c.days)],['رصيد البداية',+c.open],['طوارئ البداية',+c.em0],['أول شهر',c.start],...S.inst.map(i=>[i.name,'',+i.amt,xd(i.first),+i.n,+i.pay,xd(i.payDate),i.received?'تم':''])],{1:EGP,2:EGP,3:DF,5:EGP,6:DF});
  sheet(wb,'الطوارئ',['التاريخ','النوع','المبلغ','السبب'],em.map(x=>[xd(x.date),x.dir==='out'?'خصم':'زيادة',+x.amt,x.note||'']),{0:DF,2:EGP});
- sheet(wb,'تغييرات الثابت',['من شهر','المبلغ'],(S.changes||[]).map(x=>[x.from,+x.amt]),{1:EGP});wb.Workbook={Views:[{RTL:true}]};XLSX.writeFile(wb,'فلوسي_وهدفي_نسخة_احتياطية_'+today()+'.xlsx')}
+ sheet(wb,'تغييرات الثابت',['من شهر','المبلغ'],(S.changes||[]).map(x=>[x.from,+x.amt]),{1:EGP});sheet(wb,'الأقساط والديون',['الاسم','النوع','القسط','الشهور','الإجمالي','دفعات مسجلة'],S.inst.map(i=>[i.name,i.type,+i.amt,+i.n,i.amt*i.n,Object.values(i.done||{}).filter(Boolean).length]),{2:EGP,4:EGP});wb.Workbook={Views:[{RTL:true}]};XLSX.writeFile(wb,'فلوسي_وهدفي_نسخة_احتياطية_'+today()+'.xlsx')}
 function login(){tab='home';$('#top').hidden=true;S=null;all=[];tx=[];em=[];$('nav').hidden=true;
  app.innerHTML='<h1>فلوسي وهدفي</h1><form id="log" class="card"><label>الإيميل<input name="email" type="email" required autocomplete="username"></label><label>كلمة السر<input name="password" type="password" required autocomplete="current-password"></label><button class="go">دخول</button></form>';
  $('#log').onsubmit=async e=>{e.preventDefault();const{error}=await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));if(error)toast('الدخول ما نجحش، راجعي الإيميل وكلمة السر');else start()}}
