@@ -37,6 +37,25 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 #upd{position:fixed;bottom:88px;inset-inline:12px;max-width:420px;margin:auto;z-index:20;box-shadow:0 8px 24px #0005}#upd[hidden]{display:none}
 .hero{background:linear-gradient(125deg,#0000 22%,#000b 22%,#000b 29%,#ffffff12 29.2%,#0000 29.4%,#0000 33%,#000b 33%,#000b 40%,#ffffff12 40.2%,#0000 40.4%),linear-gradient(110deg,#070707,#303030);border:1px solid #ffffff1a;box-shadow:0 10px 26px #0004}
 .hero .due{color:#ff6b6b;font-size:19px;font-weight:600}.hero .all{border-top:1px solid #ffffff26;margin-top:12px;padding-top:8px;display:flex;justify-content:space-between;font-size:13px;color:#ddd}
+/* unified glossy system */
+:root{--grad:linear-gradient(135deg,#2a2e7a,#4453c9 60%,#6a72e0);--gloss:linear-gradient(160deg,#ffffff2e,#ffffff00 45%);--shade:0 8px 24px #1d20330f;--gold:#7b83ee}
+body{background:radial-gradient(900px 420px at 85% -80px,#6a72e024,transparent),var(--bg);background-attachment:fixed}
+#top{background:transparent;backdrop-filter:blur(12px)}
+.card,details.card{border-radius:20px;border:1px solid var(--line);background:linear-gradient(160deg,var(--card),color-mix(in srgb,var(--card) 94%,var(--acc)));box-shadow:var(--shade),inset 0 1px 0 #ffffff14;padding:16px}
+.warn{border-inline-start:4px solid var(--red)}
+.hero{background:var(--gloss),linear-gradient(120deg,#0000 24%,#ffffff12 24.2%,#ffffff0a 33%,#0000 33.2%,#0000 37%,#ffffff0f 37.2%,#ffffff06 44%,#0000 44.2%),var(--grad);border:1px solid #ffffff24;border-radius:24px;box-shadow:0 14px 30px #2a2e7a45,inset 0 1px 0 #ffffff40;padding:20px}
+.hero small{color:#dfe1ff}.hero b{font-size:36px;line-height:1.5}.hero b span+span{font-size:16px;font-weight:400}
+.hero .due{display:inline-block;margin:2px 8px;font-size:15px;font-weight:600;color:#fff;background:#e5484d;border-radius:20px;padding:1px 12px}
+.hero .all{border-color:#ffffff30;color:#dfe1ff;font-size:12px}.hero .all b{font-size:14px!important}
+h1{font-size:18px}h2{font-size:14px;color:var(--mute);margin:20px 4px 6px}
+button{border-radius:14px;box-shadow:inset 0 1px 0 #ffffff1f,0 2px 6px #1d20330d;transition:transform .12s,filter .12s}button:hover{filter:brightness(1.07)}
+button.go,nav .plus,.pays .on{background:var(--gloss),var(--grad);color:#fff;border:0;box-shadow:0 6px 16px #4453c955,inset 0 1px 0 #ffffff40}
+.list button.item,nav button:not(.plus){box-shadow:none}.list button.item{border-radius:0}
+input,select,textarea{border-radius:14px;background:var(--card)}
+nav{inset-inline:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;padding:8px;border:1px solid var(--line);border-radius:26px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(16px);box-shadow:0 10px 30px #0002}
+dialog{border-radius:24px;box-shadow:0 20px 50px #0006}
+.bar{height:8px}.bar i{background:var(--grad)}.today b{font-size:28px}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
@@ -123,7 +142,7 @@ const views={
 home(){const m=R.now,cap=+S.cfg.cap,p=cap?m.exp/cap*100:0,v=m.vault,al=budgets().filter(x=>x.p>=50),last=[...tx].sort((x,y)=>y.date.localeCompare(x.date)).slice(0,4);
  const w=[];if(m.allow<0)w.push('عديتي حد الصرف الشهري');else if(m.allow>R.avail)w.push('المسموح للصرف أكبر من المتاح في الخزنة');if(R.left<0)w.push('عديتي حد النهارده');if(R.free<0)w.push('المخصص للأهداف أكبر من الخزنة');if(!m.ok)w.push('أكدي قبض الثابت من «المزيد ← الشهور»');
  const pend=dues().filter(x=>!x.paid&&x.m<=R.cur&&S.conf[ym(x.m)]),ps=sum(pend.map(x=>x.amt)),g=x=>hide?'••••':x;
- return `<div class="hero"><button data-act="eye">${hide?'إظهار':'إخفاء'}</button><small>الرصيد المتاح</small><b>${g(money(v))} <span style="font-size:24px">جنيه</span></b>${ps?`<small>المبلغ تحت التسوية</small><div class="due">${g(n(ps))} جنيه</div><small>(${[...new Set(pend.map(x=>esc(x.name)))].join('، ')})</small>`:''}<div class="all"><span>كل اللي معاكي</span><b style="display:inline;font-size:16px">${g(n(v+ps))} جنيه</b></div></div>
+ return `<div class="hero"><button data-act="eye">${hide?'إظهار':'إخفاء'}</button><small>الرصيد المتاح</small><b>${g(money(v))} <span>جنيه</span></b>${ps?`<small>المبلغ تحت التسوية</small><div class="due">${g(n(ps))} جنيه</div><small>(${[...new Set(pend.map(x=>esc(x.name)))].join('، ')})</small>`:''}<div class="all"><span>كل اللي معاكي</span><b style="display:inline;font-size:16px">${g(n(v+ps))} جنيه</b></div></div>
  <div class="card"><small>${R.left<0?'عديتي حد النهارده بـ':'تقدري تصرفي النهارده'}</small><div class="today" style="padding:0"><b class="${R.left<0?'neg':''}">${n(Math.abs(R.left))}</b></div>${row('صرفتي من ميزانية الشهر',n(m.exp)+' من '+n(cap))}<div class="bar"><i style="width:${Math.min(100,p)}%${p>100?';background:var(--red)':''}"></i></div><small>باقي ${n(m.allow)} في ${mname(R.cur)}</small></div>
  ${w.map(t=>`<div class="card warn">⚠ ${t}</div>`).join('')}${al.map(x=>`<div class="card warn">⚠ ${esc(x.c)}: ${x.p>100?'عدت الميزانية':'وصلت '+Math.floor(x.p)+'%'}</div>`).join('')}
  <h2>آخر العمليات</h2><div class="card list">${last.map(txRow).join('')||'<p class="mute">لسه مفيش. دوسي + وسجلي أول عملية.</p>'}</div>
@@ -267,7 +286,7 @@ const act={back:()=>history.back(),reload:async()=>{toast('بنحدّث…');try
 addEventListener('popstate',e=>{if(dlg.open){dlg.close();history.pushState({tab},'');return}tab=e.state?.tab||'home';if(S){render();scrollTo(0,0)}});
 history.replaceState({tab:'home'},'');
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&db&&uid&&S&&!dlg.open&&await load())render()});
-const APP_VER='6';let later='',lastCheck=0;
+const APP_VER='7';let later='',lastCheck=0;
 async function checkUpdate(){if(Date.now()-lastCheck<60000)return;lastCheck=Date.now();
  try{const t=await(await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text(),v=t.match(/const APP_VER='([\w.]+)'/)?.[1];
   if(v&&v!==APP_VER&&v!==later){$('#upd').hidden=false;$('#un').onclick=()=>{later=v;$('#upd').hidden=true};
