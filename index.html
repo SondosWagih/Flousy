@@ -1,7 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>فلوسي وهدفي</title>
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-v2-192.png"><link rel="apple-touch-icon" href="icon-v2-192.png"><meta name="theme-color" content="#3a44ad"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-v4-192.png"><link rel="apple-touch-icon" href="icon-v4-192.png"><meta name="theme-color" content="#3a44ad"><meta name="apple-mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f6f7fb;--card:#fff;--ink:#1d2033;--mute:#666b80;--line:#e3e5ef;--acc:#4453c9;--gold:#8b7cf6;--red:#c0392b;--green:#1f7a4d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -34,6 +34,7 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 .pays{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pays button{min-width:44px;padding:4px}.pays .on{background:var(--acc);color:#fff}
 .list button.item{display:flex;justify-content:space-between;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 2px;background:none}
 @media(min-width:900px){main{max-width:860px}}
+#upd{position:fixed;bottom:88px;inset-inline:12px;max-width:420px;margin:auto;z-index:20;box-shadow:0 8px 24px #0005}#upd[hidden]{display:none}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
@@ -43,7 +44,7 @@ window.APP_CONFIG = {
   key: 'sb_publishable_vf43GIA6emYTBMnbDSTS7A_1fjVgmu0' // مفتاح عام، آمن مع حماية RLS
 };
 </script></head><body><header id="top" hidden><button data-act="back" id="back" aria-label="رجوع">→</button><b>فلوسي وهدفي</b><button data-act="theme" id="th" aria-label="تغيير المظهر"></button><button data-act="reload" aria-label="تحديث">⟳</button></header><main id="app">بنحمّل بياناتك…</main><div id="toast" role="status"></div>
-<nav hidden></nav><dialog id="dlg"></dialog>
+<div id="upd" class="card" role="alert" hidden><b>فيه تحديث جديد للتطبيق</b><p><button class="go" id="uy">موافق</button> <button id="un">إلغاء</button></p></div><nav hidden></nav><dialog id="dlg"></dialog>
 <script id="engine">
 const mi=s=>+s.slice(0,4)*12+ +s.slice(5,7)-1;
 const fm=d=>mi(d)+(+d.slice(8,10)>=25?1:0);
@@ -260,6 +261,12 @@ const act={back:()=>history.back(),reload:async()=>{toast('بنحدّث…');try
 addEventListener('popstate',e=>{if(dlg.open){dlg.close();history.pushState({tab},'');return}tab=e.state?.tab||'home';if(S){render();scrollTo(0,0)}});
 history.replaceState({tab:'home'},'');
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&db&&uid&&S&&!dlg.open&&await load())render()});
+const APP_VER='5';let later='',lastCheck=0;
+async function checkUpdate(){if(Date.now()-lastCheck<60000)return;lastCheck=Date.now();
+ try{const t=await(await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text(),v=t.match(/const APP_VER='([\w.]+)'/)?.[1];
+  if(v&&v!==APP_VER&&v!==later){$('#upd').hidden=false;$('#un').onclick=()=>{later=v;$('#upd').hidden=true};
+   $('#uy').onclick=async()=>{try{await fetch(location.pathname,{cache:'reload'});location.reload()}catch(e){toast('مفيش نت')}}}}catch(e){}}
+checkUpdate();setInterval(checkUpdate,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 if(!window.supabase||!window.APP_CONFIG?.url?.startsWith('https://'))app.textContent='الإعداد ناقص: اكتبي رابط ومفتاح Supabase في config.js';
 else{db=supabase.createClient(APP_CONFIG.url,APP_CONFIG.key);start()}
 </script></body></html>
