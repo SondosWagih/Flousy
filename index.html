@@ -4,9 +4,9 @@
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-v4-192.png"><link rel="apple-touch-icon" href="icon-v4-192.png"><meta name="theme-color" content="#3a44ad"><meta name="apple-mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f7fb;--card:#fff;--ink:#1d2033;--mute:#666b80;--line:#e3e5ef;--acc:#4453c9;--gold:#8b7cf6;--red:#c0392b;--green:#1f7a4d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111219;--card:#1b1d27;--ink:#eceef7;--mute:#9ca0b5;--line:#2c2f3d;--acc:#7f8ef5;--red:#ff8a80;--green:#6dd3a0;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#111219;--card:#1b1d27;--ink:#eceef7;--mute:#9ca0b5;--line:#2c2f3d;--acc:#7f8ef5;--red:#ff8a80;--green:#6dd3a0;color-scheme:dark}
+:root{--bg:#f5f5f6;--card:#fff;--ink:#1d1e23;--mute:#666872;--line:#e5e5e8;--acc:#575f9e;--gold:#575f9e;--red:#c0392b;--green:#1f7a4d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121315;--card:#1b1c1f;--ink:#e9e9ec;--mute:#9b9da5;--line:#2c2d32;--acc:#9aa1d4;--red:#ff8a80;--green:#6dd3a0;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121315;--card:#1b1c1f;--ink:#e9e9ec;--mute:#9b9da5;--line:#2c2d32;--acc:#9aa1d4;--red:#ff8a80;--green:#6dd3a0;color-scheme:dark}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 Alexandria,Tahoma,sans-serif}
 main{max-width:560px;margin:auto;padding:16px 16px 100px}h1{font-size:19px;margin:0 0 12px}h2{font-size:15px;margin:22px 0 8px}
@@ -56,6 +56,17 @@ nav{inset-inline:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-wid
 dialog{border-radius:24px;box-shadow:0 20px 50px #0006}
 .bar{height:8px}.bar i{background:var(--grad)}.today b{font-size:28px}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+/* calm palette */
+:root{--grad:linear-gradient(135deg,#2b2d3a,#454962 65%,#585d7c);--gold:var(--acc)}
+body{background:var(--bg)}
+.card,details.card{background:var(--card);box-shadow:0 4px 14px #0000000a}
+.hero{box-shadow:0 10px 24px #00000030}.hero .due{background:#c2494e}
+button.go,nav .plus,.pays .on{background:var(--acc);box-shadow:none;color:var(--card)}
+.bar i{background:var(--acc)}
+.ring{width:84px;height:84px;border-radius:50%;margin:6px auto;display:grid;place-items:center;position:relative}
+.ring:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--c) var(--p),var(--line) 0);mask:radial-gradient(circle,#0000 60%,#000 62%)}
+.ring b{font-size:15px}.two{align-items:stretch;margin:8px 0}.two .card{text-align:center;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.two b.big{font-size:22px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
@@ -141,13 +152,15 @@ paint();
 const views={
 home(){const m=R.now,cap=+S.cfg.cap,p=cap?m.exp/cap*100:0,v=m.vault,al=budgets().filter(x=>x.p>=50),last=[...tx].sort((x,y)=>y.date.localeCompare(x.date)).slice(0,4);
  const w=[];if(m.allow<0)w.push('عديتي حد الصرف الشهري');else if(m.allow>R.avail)w.push('المسموح للصرف أكبر من المتاح في الخزنة');if(R.left<0)w.push('عديتي حد النهارده');if(R.free<0)w.push('المخصص للأهداف أكبر من الخزنة');if(!m.ok)w.push('أكدي قبض الثابت من «المزيد ← الشهور»');
- const pend=dues().filter(x=>!x.paid&&x.m<=R.cur&&S.conf[ym(x.m)]),ps=sum(pend.map(x=>x.amt)),g=x=>hide?'••••':x;
+ const pend=dues().filter(x=>!x.paid&&x.m<=R.cur&&S.conf[ym(x.m)]),ps=sum(pend.map(x=>x.amt)),g=x=>hide?'••••':x,spent=R.daily-R.left,pct=R.daily>0?spent/R.daily*100:spent>0?100:0;
  return `<div class="hero"><button data-act="eye">${hide?'إظهار':'إخفاء'}</button><small>الرصيد المتاح</small><b>${g(money(v))} <span>جنيه</span></b>${ps?`<small>المبلغ تحت التسوية</small><div class="due">${g(n(ps))} جنيه</div><small>(${[...new Set(pend.map(x=>esc(x.name)))].join('، ')})</small>`:''}<div class="all"><span>كل اللي معاكي</span><b style="display:inline;font-size:16px">${g(n(v+ps))} جنيه</b></div></div>
- <div class="card"><small>${R.left<0?'عديتي حد النهارده بـ':'تقدري تصرفي النهارده'}</small><div class="today" style="padding:0"><b class="${R.left<0?'neg':''}">${n(Math.abs(R.left))}</b></div>${row('صرفتي من ميزانية الشهر',n(m.exp)+' من '+n(cap))}<div class="bar"><i style="width:${Math.min(100,p)}%${p>100?';background:var(--red)':''}"></i></div><small>باقي ${n(m.allow)} في ${mname(R.cur)}</small></div>
+ <div class="two"><div class="card"><small>صرف النهارده</small><div class="ring" style="--p:${Math.min(100,pct)}%;--c:${pct>=90?'var(--red)':'var(--acc)'}" role="img" aria-label="صرفتي ${Math.round(pct)}% من حد النهارده"><b>${Math.round(pct)}%</b></div><small class="${R.left<0?'neg':''}">${R.left<0?'زيادة '+n(-R.left):'باقي '+n(R.left)+' من '+n(R.daily)}</small></div>
+ <div class="card"><small>صندوق الطوارئ</small><b class="big">${n(R.emBal)}</b><button data-tab="emergency">التفاصيل</button></div></div>
+ <div class="card">${row('ميزانية '+mname(R.cur),n(m.exp)+' من '+n(cap))}<div class="bar"><i style="width:${Math.min(100,p)}%${p>100?';background:var(--red)':''}"></i></div></div>
  ${w.map(t=>`<div class="card warn">⚠ ${t}</div>`).join('')}${al.map(x=>`<div class="card warn">⚠ ${esc(x.c)}: ${x.p>100?'عدت الميزانية':'وصلت '+Math.floor(x.p)+'%'}</div>`).join('')}
  <h2>آخر العمليات</h2><div class="card list">${last.map(txRow).join('')||'<p class="mute">لسه مفيش. دوسي + وسجلي أول عملية.</p>'}</div>
  ${dueCard()}
- <div class="card">${row('صندوق الطوارئ',n(R.emBal)+' <button data-tab="emergency">التفاصيل</button>')}</div>
+ 
  <h2>أهدافي</h2>${R.goals.map((g,i)=>goalCard(g,i)).join('')}`},
 ops(){const cats=[...new Set(tx.map(x=>x.cat))];return `<h1>العمليات</h1><input id="q" type="search" placeholder="دوري بالتصنيف أو الملاحظة" value="${esc(F.q)}" aria-label="بحث">
  <div class="two"><select id="ft" aria-label="النوع">${opts([['','كل الأنواع'],['in','دخل'],['out','مصروف']],F.t)}</select><select id="fc" aria-label="التصنيف">${opts([['','كل التصنيفات'],...cats.map(c=>[c,c])],F.c)}</select></div>
@@ -286,7 +299,7 @@ const act={back:()=>history.back(),reload:async()=>{toast('بنحدّث…');try
 addEventListener('popstate',e=>{if(dlg.open){dlg.close();history.pushState({tab},'');return}tab=e.state?.tab||'home';if(S){render();scrollTo(0,0)}});
 history.replaceState({tab:'home'},'');
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&db&&uid&&S&&!dlg.open&&await load())render()});
-const APP_VER='7';let later='',lastCheck=0;
+const APP_VER='8';let later='',lastCheck=0;
 async function checkUpdate(){if(Date.now()-lastCheck<60000)return;lastCheck=Date.now();
  try{const t=await(await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'})).text(),v=t.match(/const APP_VER='([\w.]+)'/)?.[1];
   if(v&&v!==APP_VER&&v!==later){$('#upd').hidden=false;$('#un').onclick=()=>{later=v;$('#upd').hidden=true};
